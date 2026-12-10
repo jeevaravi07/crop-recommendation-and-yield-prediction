@@ -1,0 +1,25 @@
+# Large serialized ML models (exceeds GitHub's 100 MB limit; regenerated via final_train.py)
+*.pkl
+
+# Local SQLite database (user credentials)
+*.db
+*.sqlite3
+
+# Runtime-generated charts and PDF reports
+static/shap.png
+report.pdf
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Environment variables & IDE settings
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
