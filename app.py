@@ -8,7 +8,6 @@ import pandas as pd
 import numpy as np
 import joblib
 
-# 🔥 PDF
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
 from reportlab.lib.styles import getSampleStyleSheet
 
@@ -16,7 +15,6 @@ from data import get_best_match, analyze_yield
 
 app = Flask(__name__)
 app.secret_key = "secret123"
-
 
 # ==============================
 # DATABASE
@@ -45,8 +43,7 @@ try:
     yield_model = joblib.load("best_yield_model.pkl")
     label_encoders = joblib.load("label_encoders.pkl")
 except Exception as e:
-    print("⚠️ Model loading error:", e)
-
+    print(" Model loading error:", e)
 
 # ==============================
 # ROUTES
@@ -55,11 +52,9 @@ except Exception as e:
 def home():
     return render_template("home.html")
 
-
 @app.route("/about")
 def about():
     return render_template("about.html")
-
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -77,7 +72,6 @@ def register():
         return redirect("/login")
 
     return render_template("register.html")
-
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -100,12 +94,10 @@ def login():
 
     return render_template("login.html")
 
-
 @app.route("/logout")
 def logout():
     session.pop("user", None)
     return redirect("/")
-
 
 # ==============================
 # VIEW USERS
@@ -122,7 +114,6 @@ def view_users():
     conn.close()
 
     return render_template("users.html", users=users_list)
-
 
 # ==============================
 # PREDICT
@@ -151,11 +142,9 @@ def predict():
             P = float(request.form["P"])
             K = float(request.form["K"])
 
-            # ENCODE
             District_enc = label_encoders['District'].transform([District])[0]
             Season_enc = label_encoders['Season'].transform([Season])[0]
 
-            # FEATURES
             NPK_sum = N + P + K
             NPK_ratio = N / (P + K + 1e-5)
             Rainfall_per_area = Rainfall / (Area + 1e-5)
@@ -179,7 +168,6 @@ def predict():
                 'Year_trend': Year_trend
             }])
 
-            # GRAPH
             if not os.path.exists("static"):
                 os.makedirs("static")
 
@@ -195,7 +183,6 @@ def predict():
             plt.savefig(shap_path, bbox_inches='tight')
             plt.close()
 
-            # TEXT
             shap_text = []
             for name, val in zip(input_model.columns, importance):
                 if val > 0:
@@ -203,7 +190,6 @@ def predict():
                 else:
                     shap_text.append(f"{name} decreased prediction")
 
-            # DATASET RESULT
             input_data = {
                 "Year": Year,
                 "District": District,
@@ -219,7 +205,6 @@ def predict():
             result = get_best_match(input_data)
             analysis = analyze_yield(result, input_data)
 
-            # 🔥 STORE FOR PDF
             session["result"] = result
             session["analysis"] = analysis
             session["shap_text"] = shap_text
@@ -237,7 +222,6 @@ def predict():
         shap_path=shap_path,
         shap_text=shap_text
     )
-
 
 # ==============================
 # DOWNLOAD PDF
@@ -297,7 +281,6 @@ def download():
     doc.build(content)
 
     return send_file("report.pdf", as_attachment=True)
-
 
 # ==============================
 # RUN
