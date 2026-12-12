@@ -3,18 +3,15 @@ import numpy as np
 from sklearn.metrics.pairwise import euclidean_distances
 from sklearn.preprocessing import StandardScaler
 
-# Load dataset
 df = pd.read_csv("dataset.csv")
 df.columns = df.columns.str.strip()
 
 df['District'] = df['District'].str.upper()
 df['Season'] = df['Season'].str.capitalize()
 
-# Prepare scaler
 features = df[['Rainfall_mm', 'Temperature_K', 'Area_hectare', 'N', 'P', 'K']]
 scaler = StandardScaler()
 scaled_features = scaler.fit_transform(features)
-
 
 def get_best_match(input_data):
     Year = input_data['Year']
@@ -28,7 +25,6 @@ def get_best_match(input_data):
     P = input_data['P']
     K = input_data['K']
 
-    # EXACT MATCH
     exact = df[
         (df['Year'] == Year) &
         (df['District'] == District) &
@@ -44,13 +40,11 @@ def get_best_match(input_data):
             "mode": "Exact Dataset Match"
         }
 
-    # CLOSEST MATCH
     input_vector = [[Rainfall, Temperature, Area, N, P, K]]
     scaled_input = scaler.transform(input_vector)
 
     distances = euclidean_distances(scaled_input, scaled_features)
     index = distances.argmin()
-
     best = df.iloc[index]
 
     return {
@@ -61,7 +55,6 @@ def get_best_match(input_data):
     }
 
 
-# ANALYSIS FUNCTION
 def analyze_yield(result, input_data):
     yield_val = result["yield"]
 
@@ -74,12 +67,9 @@ def analyze_yield(result, input_data):
     reasons = []
     tips = []
 
-
-    # LOW YIELD
     if yield_val < 1.3:
         level = "Low Yield"
 
-        # 🌱 Nutrient Issues
         if N < 50:
             reasons.append("Nitrogen deficiency reduces leaf growth and chlorophyll formation, limiting photosynthesis.")
             tips.append("Apply Nitrogen fertilizers like Urea in split doses to improve plant growth.")
@@ -92,7 +82,6 @@ def analyze_yield(result, input_data):
             reasons.append("Potassium deficiency weakens disease resistance and reduces crop quality.")
             tips.append("Apply MOP (Muriate of Potash) to improve stress tolerance and yield quality.")
 
-        # 🌧 Climate Issues
         if Rainfall < 500:
             reasons.append("Insufficient rainfall leads to water stress, reducing nutrient absorption and crop growth.")
             tips.append("Adopt irrigation methods like drip or sprinkler systems for efficient water use.")
@@ -109,12 +98,10 @@ def analyze_yield(result, input_data):
             reasons.append("Low temperature slows plant metabolism and delays growth.")
             tips.append("Choose cold-resistant crop varieties or adjust sowing time.")
 
-        # General Issues
         if not reasons:
             reasons.append("Poor soil health or improper farming practices affecting crop productivity.")
             tips.append("Incorporate organic manure and compost to improve soil fertility and structure.")
 
-        # Additional Smart Tips
         tips.extend([
             "Conduct soil testing before fertilizer application.",
             "Use certified high-yield seed varieties.",
@@ -124,7 +111,6 @@ def analyze_yield(result, input_data):
         ])
 
 
-    # MEDIUM YIELD
     elif 1.3 <= yield_val <= 2.5:
         level = "Medium Yield"
 
@@ -144,7 +130,6 @@ def analyze_yield(result, input_data):
             "Improve soil organic matter using compost or green manure."
         ]
 
-    # HIGH YIELD
     else:
         level = "High Yield"
 
