@@ -3,10 +3,7 @@ import pandas as pd
 import numpy as np
 import joblib
 
-
-# 2. LOAD DATA + MODELS
 df = pd.read_csv("dataset.csv")
-
 df.columns = df.columns.str.strip()
 
 df['District'] = df['District'].astype(str).str.strip().str.upper()
@@ -16,8 +13,6 @@ crop_model = joblib.load("best_crop_model.pkl")
 yield_model = joblib.load("best_yield_model.pkl")
 label_encoders = joblib.load("label_encoders.pkl")
 
-
-# 3. USER INPUT
 print("\n===== ENTER INPUT VALUES =====")
 
 Year = int(input("Year: "))
@@ -53,12 +48,9 @@ if not result.empty:
     print(f"Production  : {row['Production_tonnes']}")
     print(f"Yield       : {row['Yield_tph']}")
 
-
-# 6.  ML PREDICTION
 else:
     print("\n Exact match not found → Using ML Prediction")
 
-    # Validation
     if District not in label_encoders['District'].classes_:
         print("Invalid District")
         exit()
@@ -67,11 +59,8 @@ else:
         print("Invalid Season")
         exit()
 
-    # Encoding
     District_enc = label_encoders['District'].transform([District])[0]
     Season_enc = label_encoders['Season'].transform([Season])[0]
-
-    # Feature Engineering
     Rainfall_per_area = Rainfall / (Area + 1)
     NPK_sum = N + P + K
     NPK_ratio = N / (P + K + 1)
@@ -94,8 +83,6 @@ else:
         'Temp_Rainfall': Temp_Rainfall,
         'Year_trend': Year_trend
     }])
-
-    # Prediction
     crop_pred = crop_model.predict(input_data)[0]
     crop_name = label_encoders['Crop'].inverse_transform([crop_pred])[0]
 
