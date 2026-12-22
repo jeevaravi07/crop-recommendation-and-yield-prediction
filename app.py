@@ -3,14 +3,13 @@ import sqlite3
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import os
+import os   import joblib
 import pandas as pd
 import numpy as np
-import joblib
+
 
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
 from reportlab.lib.styles import getSampleStyleSheet
-
 from data import get_best_match, analyze_yield
 
 app = Flask(__name__)
