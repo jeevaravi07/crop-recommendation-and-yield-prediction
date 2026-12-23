@@ -1,96 +1,139 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
 import pandas as pd
 import numpy as np
 import joblib
 
-df = pd.read_csv("dataset.csv")
-df.columns = df.columns.str.strip()
 
-df['District'] = df['District'].astype(str).str.strip().str.upper()
-df['Season'] = df['Season'].astype(str).str.strip().str.capitalize()
+# ---------- Load Dataset & Models ----------
+def load_assets():
+    df = pd.read_csv("dataset.csv")
+    df.columns = df.columns.str.strip()
+    df["District"] = df["District"].astype(str).str.strip().str.upper()
+    df["Season"] = df["Season"].astype(str).str.strip().str.capitalize()
 
-crop_model = joblib.load("best_crop_model.pkl")
-yield_model = joblib.load("best_yield_model.pkl")
-label_encoders = joblib.load("label_encoders.pkl")
+    crop_model = joblib.load("best_crop_model.pkl")
+    yield_model = joblib.load("best_yield_model.pkl")
+    label_encoders = joblib.load("label_encoders.pkl")
+    return df, crop_model, yield_model, label_encoders
 
-print("\n===== ENTER INPUT VALUES =====")
 
-Year = int(input("Year: "))
-District = input("District: ").strip().upper()
-Season = input("Season (Kharif/Rabi/Summer): ").strip().capitalize()
+try:
+    df, crop_model, yield_model, label_encoders = load_assets()
+    MIN_YEAR = df["Year"].min()
+    DISTRICTS = sorted(label_encoders["District"].classes_.tolist())
+    SEASONS = sorted(label_encoders["Season"].classes_.tolist())
+except Exception as e:
+    _err_root = tk.Tk()
+    _err_root.withdraw()
+    messagebox.showerror("Load Error", f"Failed to load dataset or model files:\n{e}")
+    _err_root.destroy()
+    raise SystemExit(1)
 
-Rainfall = float(input("Rainfall (mm): "))
-Temperature = float(input("Temperature (Kelvin): "))
-Area = float(input("Area (hectare): "))
 
-N = float(input("Nitrogen (N): "))
-P = float(input("Phosphorus (P): "))
-K = float(input("Potassium (K): "))
+# ---------- Prediction Logic ----------
+def run_prediction():
+    try:
+        year = int(entries["Year"].get().strip())
+        district = district_var.get().strip().upper()
+        season = season_var.get().strip().capitalize()
 
-result = df[
-    (df['Year'] == Year) &
-    (df['District'] == District) &
-    (df['Season'] == Season) &
-    (df['Rainfall_mm'].round(3) == round(Rainfall, 3)) &
-    (df['Temperature_K'].round(3) == round(Temperature, 3)) &
-    (df['Area_hectare'] == Area) &
-    (df['N'] == N) &
-    (df['P'] == P) &
-    (df['K'] == K)
-]
+        rainfall = float(entries["Rainfall (mm)"].get().strip())
+        temperature = float(entries["Temperature (Kelvin)"].get().strip())
+        area = float(entries["Area (hectare)"].get().strip())
 
-if not result.empty:
-    print("\n===== EXACT DATASET RESULT =====")
-    
-    row = result.iloc[0]
-    
-    print(f"Crop        : {row['Crop']}")
-    print(f"Production  : {row['Production_tonnes']}")
-    print(f"Yield       : {row['Yield_tph']}")
+        n_val = float(entries["Nitrogen (N)"].get().strip())
+        p_val = float(entries["Phosphorus (P)"].get().strip())
+        k_val = float(entries["Potassium (K)"].get().strip())
+    except ValueError:
+        messagebox.showwarning(
+            "Invalid Input",
+            "Please enter valid numbers (integer for Year, numeric values for the rest).",
+        )
+        return
 
-else:
-    print("\n Exact match not found → Using ML Prediction")
+    if not district or not season:
+        messagebox.showwarning("Missing Input", "Please select both a District and a Season.")
+        return
 
-    if District not in label_encoders['District'].classes_:
-        print("Invalid District")
-        exit()
+    # Exact dataset match check (same conditions as your CLI script)
+    result = df[
+        (df["Year"] == year)
+        & (df["District"] == district)
+        & (df["Season"] == season)
+        & (df["Rainfall_mm"].round(3) == round(rainfall, 3))
+        & (df["Temperature_K"].round(3) == round(temperature, 3))
+        & (df["Area_hectare"] == area)
+        & (df["N"] == n_val)
+        & (df["P"] == p_val)
+        & (df["K"] == k_val)
+    ]
 
-    if Season not in label_encoders['Season'].classes_:
-        print("Invalid Season")
-        exit()
+    if not result.empty:
+        row = result.iloc[0]
+        source_var.set("EXACT DATASET RESULT")
+        source_label.configure(foreground="#1a7f37")
+        crop_var.set(str(row["Crop"]))
+        production_var.set(f"{row['Production_tonnes']}")
+        yield_var.set(f"{row['Yield_tph']}")
+        return
 
-    District_enc = label_encoders['District'].transform([District])[0]
-    Season_enc = label_encoders['Season'].transform([Season])[0]
-    Rainfall_per_area = Rainfall / (Area + 1)
-    NPK_sum = N + P + K
-    NPK_ratio = N / (P + K + 1)
-    Temp_Rainfall = Temperature * Rainfall
-    Year_trend = Year - df['Year'].min()
+    # Fallback: ML Prediction
+    if district not in label_encoders["District"].classes_:
+        messagebox.showerror("Invalid District", f"'{district}' is not in the label encoder.")
+        return
+
+    if season not in label_encoders["Season"].classes_:
+        messagebox.showerror("Invalid Season", f"'{season}' is not in the label encoder.")
+        return
+
+    if area + 1 == 0 or (p_val + k_val + 1) == 0:
+        messagebox.showwarning(
+            "Math Error",
+            "Values cause division by zero in feature engineering (Area + 1 or P + K + 1 is 0).",
+        )
+        return
+
+    district_enc = label_encoders["District"].transform([district])[0]
+    season_enc = label_encoders["Season"].transform([season])[0]
+
+    rainfall_per_area = rainfall / (area + 1)
+    npk_sum = n_val + p_val + k_val
+    npk_ratio = n_val / (p_val + k_val + 1)
+    temp_rainfall = temperature * rainfall
+    year_trend = year - MIN_YEAR
 
     input_data = pd.DataFrame([{
-        'Year': Year,
-        'District': District_enc,
-        'Season': Season_enc,
-        'Rainfall_mm': Rainfall,
-        'Temperature_K': Temperature,
-        'Area_hectare': Area,
-        'N': N,
-        'P': P,
-        'K': K,
-        'Rainfall_per_area': Rainfall_per_area,
-        'NPK_sum': NPK_sum,
-        'NPK_ratio': NPK_ratio,
-        'Temp_Rainfall': Temp_Rainfall,
-        'Year_trend': Year_trend
+        "Year": year,
+        "District": district_enc,
+        "Season": season_enc,
+        "Rainfall_mm": rainfall,
+        "Temperature_K": temperature,
+        "Area_hectare": area,
+        "N": n_val,
+        "P": p_val,
+        "K": k_val,
+        "Rainfall_per_area": rainfall_per_area,
+        "NPK_sum": npk_sum,
+        "NPK_ratio": npk_ratio,
+        "Temp_Rainfall": temp_rainfall,
+        "Year_trend": year_trend,
     }])
-    crop_pred = crop_model.predict(input_data)[0]
-    crop_name = label_encoders['Crop'].inverse_transform([crop_pred])[0]
 
-    yield_pred_log = yield_model.predict(input_data)[0]
-    yield_pred = np.expm1(yield_pred_log)
+    try:
+        crop_pred = crop_model.predict(input_data)[0]
+        crop_name = label_encoders["Crop"].inverse_transform([crop_pred])[0]
 
-    production_pred = yield_pred * Area
+        yield_pred_log = yield_model.predict(input_data)[0]
+        yield_pred = float(np.expm1(yield_pred_log))
+        production_pred = yield_pred * area
+    except Exception as e:
+        messagebox.showerror("Prediction Error", f"Model prediction failed:\n{e}")
+        return
 
-    print("\n===== ML PREDICTION RESULT =====")
-    print(f"Crop        : {crop_name}")
-    print(f"Production  : {production_pred}")
-    print(f"Yield       : {yield_pred}")
+    source_var.set("ML PREDICTION RESULT (No exact match)")
+    source_label.configure(foreground="#0969da")
+    crop_var.set(str(crop_name))
+    production_var.set(f"{production_pred:.4f} tonnes")
+    yield_var.set(f"{yield_pred:.4f} t/ha")
+
