@@ -14,13 +14,11 @@ from sklearn.ensemble import StackingRegressor, BaggingRegressor
 
 from xgboost import XGBClassifier, XGBRegressor
 
-
 # 2. LOAD DATA
 df = pd.read_csv("dataset.csv")
 df.columns = df.columns.str.strip()
 
 print("Dataset Shape:", df.shape)
-
 
 # 3. CLEANING
 df = df.dropna()
@@ -29,12 +27,10 @@ df = df[(df['Temperature_K'] > 260) & (df['Temperature_K'] < 320)]
 df = df[(df['Rainfall_mm'] > 100) & (df['Rainfall_mm'] < 1500)]
 df = df[(df['Area_hectare'] > 10)]
 
-
 # 4. TARGET CLEANING 
 lower = df['Yield_tph'].quantile(0.02)
 upper = df['Yield_tph'].quantile(0.98)
 df['Yield_tph'] = df['Yield_tph'].clip(lower, upper)
-
 
 # 5. FEATURE ENGINEERING
 df['Rainfall_per_area'] = df['Rainfall_mm'] / (df['Area_hectare'] + 1)
@@ -42,7 +38,6 @@ df['NPK_sum'] = df['N'] + df['P'] + df['K']
 df['NPK_ratio'] = df['N'] / (df['P'] + df['K'] + 1)
 df['Temp_Rainfall'] = df['Temperature_K'] * df['Rainfall_mm']
 df['Year_trend'] = df['Year'] - df['Year'].min()
-
 
 # 6. ENCODING
 label_encoders = {}
@@ -71,7 +66,6 @@ y_class = df['Crop']
 # Regression target 
 y_reg = np.log1p(df['Yield_tph'])
 
-
 # 8. SPLIT
 Xc_train, Xc_test, yc_train, yc_test = train_test_split(
     X, y_class, test_size=0.2, random_state=42
@@ -80,7 +74,6 @@ Xc_train, Xc_test, yc_train, yc_test = train_test_split(
 Xr_train, Xr_test, yr_train, yr_test = train_test_split(
     X, y_reg, test_size=0.2, random_state=42
 )
-
 
 # 9. CLASSIFICATION MODEL
 clf = RandomForestClassifier(n_estimators=400, random_state=42)
@@ -91,7 +84,6 @@ acc = accuracy_score(yc_test, preds_c)
 
 print("\n===== CLASSIFICATION =====")
 print(f"Accuracy: {acc:.4f}")
-
 
 # 10. REGRESSION MODELS
 rf = RandomForestRegressor(n_estimators=500, max_depth=12, random_state=42)
@@ -122,7 +114,6 @@ xgb_bag = BaggingRegressor(
     random_state=42
 )
 
-
 # 11. HYBRID STACK MODEL
 stack = StackingRegressor(
     estimators=[
@@ -140,7 +131,6 @@ models = {
     "XGB_Bagging": xgb_bag,
     "HybridStack": stack
 }
-
 
 # 12. TRAIN & SELECT BEST
 print("\n===== REGRESSION =====")
@@ -169,7 +159,6 @@ for name, model in models.items():
         best_name = name
 
 print(f"\n Best Regression Model: {best_name}")
-
 
 # 13. SAVE MODELS
 joblib.dump(clf, "best_crop_model.pkl")
