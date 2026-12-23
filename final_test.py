@@ -4,8 +4,7 @@ import pandas as pd
 import numpy as np
 import joblib
 
-
-# ---------- Load Dataset & Models ----------
+#  Load Dataset & Models
 def load_assets():
     df = pd.read_csv("dataset.csv")
     df.columns = df.columns.str.strip()
@@ -16,7 +15,6 @@ def load_assets():
     yield_model = joblib.load("best_yield_model.pkl")
     label_encoders = joblib.load("label_encoders.pkl")
     return df, crop_model, yield_model, label_encoders
-
 
 try:
     df, crop_model, yield_model, label_encoders = load_assets()
@@ -30,8 +28,7 @@ except Exception as e:
     _err_root.destroy()
     raise SystemExit(1)
 
-
-# ---------- Prediction Logic ----------
+# Prediction Logic
 def run_prediction():
     try:
         year = int(entries["Year"].get().strip())
@@ -56,7 +53,6 @@ def run_prediction():
         messagebox.showwarning("Missing Input", "Please select both a District and a Season.")
         return
 
-    # Exact dataset match check (same conditions as your CLI script)
     result = df[
         (df["Year"] == year)
         & (df["District"] == district)
@@ -78,7 +74,6 @@ def run_prediction():
         yield_var.set(f"{row['Yield_tph']}")
         return
 
-    # Fallback: ML Prediction
     if district not in label_encoders["District"].classes_:
         messagebox.showerror("Invalid District", f"'{district}' is not in the label encoder.")
         return
