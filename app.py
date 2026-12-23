@@ -7,7 +7,6 @@ import os   import joblib
 import pandas as pd
 import numpy as np
 
-
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
 from reportlab.lib.styles import getSampleStyleSheet
 from data import get_best_match, analyze_yield
@@ -15,9 +14,7 @@ from data import get_best_match, analyze_yield
 app = Flask(__name__)
 app.secret_key = "secret123"
 
-# ==============================
 # DATABASE
-# ==============================
 def init_db():
     conn = sqlite3.connect("users.db")
     cur = conn.cursor()
@@ -33,10 +30,7 @@ def init_db():
 
 init_db()
 
-
-# ==============================
 # LOAD MODELS
-# ==============================
 try:
     crop_model = joblib.load("best_crop_model.pkl")
     yield_model = joblib.load("best_yield_model.pkl")
@@ -44,9 +38,7 @@ try:
 except Exception as e:
     print(" Model loading error:", e)
 
-# ==============================
 # ROUTES
-# ==============================
 @app.route("/")
 def home():
     return render_template("home.html")
@@ -55,52 +47,9 @@ def home():
 def about():
     return render_template("about.html")
 
-@app.route("/register", methods=["GET", "POST"])
-def register():
-    if request.method == "POST":
-        username = request.form["username"]
-        password = request.form["password"]
 
-        conn = sqlite3.connect("users.db")
-        cur = conn.cursor()
-        cur.execute("INSERT INTO users (username,password) VALUES (?,?)",
-                    (username, password))
-        conn.commit()
-        conn.close()
 
-        return redirect("/login")
-
-    return render_template("register.html")
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        username = request.form["username"]
-        password = request.form["password"]
-
-        conn = sqlite3.connect("users.db")
-        cur = conn.cursor()
-        cur.execute("SELECT * FROM users WHERE username=? AND password=?",
-                    (username, password))
-        user = cur.fetchone()
-        conn.close()
-
-        if user:
-            session["user"] = username
-            return redirect("/predict")
-        else:
-            return "Invalid login"
-
-    return render_template("login.html")
-
-@app.route("/logout")
-def logout():
-    session.pop("user", None)
-    return redirect("/")
-
-# ==============================
 # VIEW USERS
-# ==============================
 @app.route("/view_users")
 def view_users():
     if "user" not in session:
@@ -114,9 +63,7 @@ def view_users():
 
     return render_template("users.html", users=users_list)
 
-# ==============================
 # PREDICT
-# ==============================
 @app.route("/predict", methods=["GET", "POST"])
 def predict():
     if "user" not in session:
@@ -222,9 +169,7 @@ def predict():
         shap_text=shap_text
     )
 
-# ==============================
 # DOWNLOAD PDF
-# ==============================
 @app.route("/download")
 def download():
     if "user" not in session:
@@ -281,8 +226,6 @@ def download():
 
     return send_file("report.pdf", as_attachment=True)
 
-# ==============================
 # RUN
-# ==============================
 if __name__ == "__main__":
     app.run(debug=True)
