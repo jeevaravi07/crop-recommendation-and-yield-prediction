@@ -83,7 +83,10 @@ def login():
             return "Invalid login"
 
     return render_template("login.html")
-    
+@app.route("/logout")
+def logout():
+    session.pop("user", None)
+    return redirect("/")
 
 # VIEW USERS
 @app.route("/view_users")
