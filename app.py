@@ -47,6 +47,22 @@ def home():
 def about():
     return render_template("about.html")
 
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        conn = sqlite3.connect("users.db")
+        cur = conn.cursor()
+        cur.execute("INSERT INTO users (username,password) VALUES (?,?)",
+                    (username, password))
+        conn.commit()
+        conn.close()
+
+        return redirect("/login")
+    return render_template("register.html")
+
 
 
 # VIEW USERS
