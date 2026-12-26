@@ -63,7 +63,27 @@ def register():
         return redirect("/login")
     return render_template("register.html")
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
 
+        conn = sqlite3.connect("users.db")
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM users WHERE username=? AND password=?",
+                    (username, password))
+        user = cur.fetchone()
+        conn.close()
+
+        if user:
+            session["user"] = username
+            return redirect("/predict")
+        else:
+            return "Invalid login"
+
+    return render_template("login.html")
+    
 
 # VIEW USERS
 @app.route("/view_users")
